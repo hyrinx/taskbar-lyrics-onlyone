@@ -49,7 +49,7 @@ struct MonitorTaskbarSettings {
 struct AppSettings {
     int frameRate_ = 1;
     // 软件光栅（WARP）后端：常驻内存更低，代价是光栅化落到 CPU。
-    bool softwareRenderEnabled_ = false;
+    bool softwareRenderEnabled_ = true;
     bool fullscreenRenderModeEnabled_ = false;
     RenderMode fullscreenRenderMode_ = RenderMode::Stopped;
     std::wstring fullscreenRenderModeMonitorId_ = L"all";

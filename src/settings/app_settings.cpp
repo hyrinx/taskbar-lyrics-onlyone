@@ -361,7 +361,7 @@ void AppSettings::readJson(const nlohmann::json& j, bool hasTickTickToken,
         logDirectory_ = configuredLogDirectory;
     logRetentionDays_ = std::clamp(j.value("logRetentionDays", 30), 0, 3650);
     frameRate_ = std::clamp(j.value("frameRate", 1), 0, 2);
-    softwareRenderEnabled_ = j.value("softwareRender", false);
+    softwareRenderEnabled_ = j.value("softwareRender", true);
     fullscreenRenderModeEnabled_ = j.value("fullscreenRenderModeEnabled", false);
     fullscreenRenderMode_ =
         fullscreenRenderModeFromConfig(j.value("fullscreenRenderMode", std::string("stopped")));

@@ -549,6 +549,10 @@ void SettingsSections::createPerformanceRows() {
              {L"30 Hz", L"60 Hz", L"高刷新率"}, std::clamp(state.frameRate, 0, 2),
              state.renderMode != static_cast<int>(RenderMode::Low) &&
                  state.renderMode != static_cast<int>(RenderMode::Stopped), kRowTallH);
+    Row& softwareRender = addRow(
+        kPerformancePage, kIdSoftwareRender, ControlKind::Toggle, L"省内存渲染",
+        L"改用软件光栅绘制，常驻内存降低；动画时CPU占用略高。", 40.0f, kRowTallH);
+    softwareRender.checked = state.softwareRenderEnabled;
     addModeGrid(kPerformancePage, kIdRenderMode, L"性能模式",
                 L"仅本次运行有效，重启后恢复正常模式。",
                 {L"正常", L"低渲染", L"完全停止", L"极简"},

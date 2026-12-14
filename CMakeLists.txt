@@ -139,6 +139,7 @@ set(WINDOWS_TASKBAR_LYRICS_CORE_SOURCES
     src/util/cache_cleanup.cpp
     src/util/credential_store.cpp
     src/util/dominant_color.cpp
+    src/util/mem_trace.cpp
     src/util/text_encoding.cpp
 )
 

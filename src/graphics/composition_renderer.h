@@ -14,6 +14,18 @@
 
 struct CompositionSharedDevice;
 
+// 硬件设备由显卡驱动分配私有提交与工作线程；软件光栅（WARP）把设备放在用户态，
+// 常驻内存显著更低，代价是光栅化落到 CPU。两种后端共用同一套 D2D/DComp 绘制代码。
+enum class RenderBackend { Hardware, Software };
+
+namespace render_backend {
+// 进程级偏好。切换递增代次，各窗口在下次 bind() 发现代次不符后丢弃旧设备链，
+// 由所属线程按新后端重建；同一线程内共用的设备因此保持一致。
+void setPreferred(RenderBackend backend);
+RenderBackend preferred();
+uint64_t generation();
+} // namespace render_backend
+
 // 窗口的 GPU 渲染与合成基础设施：D2D 画到 DXGI 组合交换链或合成表面，
 // 由 DirectComposition 提交到 DWM，并管理合成图层、动画与设备资源。
 class CompositionRenderer {

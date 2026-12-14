@@ -5636,6 +5636,14 @@ struct TaskbarHost::Impl : std::enable_shared_from_this<TaskbarHost::Impl> {
         deviceGeneration_ = 0;
     }
 
+    // 渲染后端偏好切换后主动换代：旧设备立刻释放，下一次绘制按新后端重建。
+    // 走盘外设备失效路径会让内存留到下一帧，静态内容（暂停、无歌）可能长时间不重绘。
+    void resetRenderDevice() {
+        discardDeviceResources();
+        requestInvalidation(RenderInvalidation::Paint);
+        requestFrameAndFlush();
+    }
+
     bool bindRenderer(int width, int height) {
         if (!renderer.bind(hwnd, width, height, nullptr, targetMonitor_))
             return false;
@@ -11115,6 +11123,10 @@ void TaskbarHost::setRenderMode(RenderMode mode) {
     thread_->invoke([=, this]() mutable {
         impl_->setRenderMode(mode);
     });
+}
+
+void TaskbarHost::resetRenderDevice() {
+    thread_->invoke([this] { impl_->resetRenderDevice(); });
 }
 
 void TaskbarHost::setSpectrumVisible(bool on) {

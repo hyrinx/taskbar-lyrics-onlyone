@@ -712,6 +712,9 @@ private:
 
     void applyFullscreenRenderMode(int index);
 
+    // 切换渲染后端（硬件/软件光栅）。窗口设备链在下次绘制时惰性重建，不重启进程。
+    void applySoftwareRender(bool on);
+
     void applyRenderMode(int mode);
 
     void applyHoverControls(bool on);

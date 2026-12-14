@@ -4,6 +4,7 @@
 #include "logging/ui_timing.h"
 #include "media/smtc_host.h"
 #include "ui/dock_backdrop.h"
+#include "util/mem_trace.h"
 #include <chrono>
 #include <condition_variable>
 #include <mutex>
@@ -366,10 +367,14 @@ LRESULT CALLBACK App::appMessageWndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) 
 bool App::initialize(HINSTANCE inst, bool wantTaskbar, bool startedAfterUiHang) {
     startedAfterUiHang_ = startedAfterUiHang;
     startedTickMs_ = GetTickCount64();
+    mem_trace::startSampler(5000, 900000);
+    mem_trace::mark(L"initialize-entry");
     loadSettings();
     applyUiFont();
+    mem_trace::mark(L"settings+font");
     idle_.prepareIdleApps();
     initializeRuntimeLogger();
+    mem_trace::mark(L"logger+idle-apps");
     if (startedAfterUiHang_)
         runtime_log::writef(L"[watchdog] started after ui-thread hang restart");
     // 先于任何显示线程创建启动，宿主创建阶段的卡死同样纳入判定。
@@ -386,6 +391,7 @@ bool App::initialize(HINSTANCE inst, bool wantTaskbar, bool startedAfterUiHang) 
         runtime_log::writef(L"failed to create tray window");
         return false;
     }
+    mem_trace::mark(L"tray-window");
     // 对话框按需创建；后台更新检查常驻运行，按启动延迟、冷却周期与唤醒事件调度。
     StartupUpdateCheck::PersistedState updateState;
     updateState.lastCheckUnixSec = settings_.updateLastCheckUnixSec_;
@@ -420,6 +426,7 @@ bool App::initialize(HINSTANCE inst, bool wantTaskbar, bool startedAfterUiHang) 
             runtime_log::writef(L"[taskbar] started tray-only reason=taskbar-not-ready");
     }
 
+    mem_trace::mark(L"taskbar-created");
     playback_.lyricProvider().setSourceTargetResolver([](const std::wstring& sourceId) {
         return platform_icon::resolveSourceAudioTarget(SmtcPlayerType::Generic, sourceId);
     });
@@ -433,6 +440,7 @@ bool App::initialize(HINSTANCE inst, bool wantTaskbar, bool startedAfterUiHang) 
     monitor.start(
         [window = appMessageHwnd_] { PostMessageW(window, kMsgSmtcChanged, 0, 0); },
         [window = appMessageHwnd_] { PostMessageW(window, kMsgKugouTimelineStatus, 0, 0); });
+    mem_trace::mark(L"smtc-monitor");
     idle_.refreshHolidayCalendar(false);
     syncLyricEggFestival();
     idle_.refreshIdleQuote(false);
@@ -453,6 +461,7 @@ bool App::initialize(HINSTANCE inst, bool wantTaskbar, bool startedAfterUiHang) 
     if (std::exchange(onboardingPending_, false))
         showOnboarding();
 
+    mem_trace::mark(L"initialize-done");
     return true;
 }
 
@@ -603,6 +612,7 @@ StartupOptions parseStartupOptions() {
 } // namespace
 
 int runApplication() {
+    mem_trace::mark(L"process-start");
     // 安装脚本用这个无界面参数确认候选文件确实来自 Release 配置；
     // 必须在单实例检查之前处理，否则已有程序运行时会掩盖构建类型。
     const StartupOptions options = parseStartupOptions();
@@ -673,6 +683,7 @@ int runApplication() {
         }
     } winrtThreadResourcesGuard;
     graphics::gdiplusStatus();
+    mem_trace::mark(L"com+winrt+gdiplus");
 
     ConsoleCtrlGuard consoleCtrlGuard;
     App app;

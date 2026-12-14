@@ -31,13 +31,16 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <climits>
 #include <cwctype>
 #include <cwchar>
 #include <cstring>
+#include <malloc.h>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -48,6 +51,26 @@ namespace {
 constexpr int kFooterItemCount = 4;
 constexpr int kFooterItemIds[kFooterItemCount] = {kIdOpenOnboarding, kIdOpenDocs, kIdOpenFeedback,
                                                   kIdOpenAbout};
+
+std::atomic<int> gSettingsDialogCount{0};
+std::atomic<bool> gPostCloseTrimScheduled{false};
+
+// 首次打开设置页会初始化进程级图形工厂和系统界面模块，关闭后这部分资源
+// 不会自动归还。这里延迟到销毁与消息队列都空闲后做一次轻量收缩。
+void schedulePostCloseTrim() {
+    if (gPostCloseTrimScheduled.exchange(true))
+        return;
+    std::thread([] {
+        Sleep(1500);
+        gPostCloseTrimScheduled = false;
+        if (gSettingsDialogCount.load() > 0)
+            return;
+        HeapCompact(GetProcessHeap(), 0);
+        _heapmin();
+        SetProcessWorkingSetSize(GetCurrentProcess(), static_cast<SIZE_T>(-1),
+                                 static_cast<SIZE_T>(-1));
+    }).detach();
+}
 
 bool isFooterItem(int id) {
     return id >= kIdOpenDocs && id <= kIdOpenOnboarding;
@@ -3967,6 +3990,9 @@ struct SettingsDialog::Impl {
                          SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOREDRAW);
             DestroyWindow(hwnd);
             hwnd = nullptr;
+            if (gSettingsDialogCount.load() > 0)
+                --gSettingsDialogCount;
+            schedulePostCloseTrim();
         }
     }
 };
@@ -4011,6 +4037,7 @@ bool SettingsDialog::create(HINSTANCE inst, HWND parent, const SettingsState& st
                                   kDialogStyle, x, y, w, h, nullptr, nullptr, inst,
                                   impl_.get());
     if (impl_->hwnd) {
+        ++gSettingsDialogCount;
         fluent::ensureDialogMinimumSize(impl_->hwnd, kDialogStyle, kDialogExStyle,
                                          kMinClientWidthDip, kMinClientHeightDip);
         app_icon::applyWindowIcon(impl_->hwnd);
